@@ -1,16 +1,60 @@
 import Link from "next/link";
 import { requireDemoRole } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { ColumnChart, RowChart } from "@/components/admin/Charts";
+import s from "@/components/admin/admin.module.css";
+
+const day = (date: Date) =>
+  date.toLocaleDateString("en-GB", { day: "2-digit", month: "short", timeZone: "Asia/Kolkata" });
+
 export default async function AdminDashboard() {
   await requireDemoRole(["ADMIN"]);
-  let vendors = 0, products = 0, orders = 0;
-  try {
-    [vendors,products,orders] = await Promise.all([prisma.vendor.count(),prisma.product.count(),prisma.order.count()]);
-  } catch {}
-  const stats = [["Vendors",vendors],["Products",products],["Orders",orders],["Marketplace status","Preview"]];
-  return <main className="container" style={{padding:"36px 0"}}>
-    <Link href="/" className="muted">← Marketplace</Link><h1 className="section-title" style={{marginTop:16}}>Marketplace administration</h1><p className="muted">Platform overview and operational controls.</p>
-    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(180px,1fr))",gap:14,marginTop:24}}>{stats.map(([a,b])=><div className="card" key={String(a)} style={{padding:20}}><p className="muted">{a}</p><h2 style={{fontSize:30,margin:0}}>{b}</h2></div>)}</div>
-    <div className="card" style={{padding:22,marginTop:20}}><h3>Administration modules</h3><div style={{display:"flex",gap:10,flexWrap:"wrap"}}>{["Vendor approvals","Product moderation","Orders","Payments","Commissions","Refunds","Settlements","Reports"].map(x=><span className="pill" key={x}>{x}</span>)}</div><p className="muted" style={{fontSize:13,marginTop:18}}>Production admin actions must be implemented with explicit permissions, audit logging and server-side validation.</p></div>
-  </main>;
+  const now = Date.now();
+  const days = Array.from({ length: 14 }, (_, i) => day(new Date(now - (13 - i) * 86_400_000)));
+
+  const [vendors, products, orders, sales] = await Promise.all([
+    prisma.vendor.groupBy({ by: ["status"], _count: { _all: true } }),
+    prisma.product.groupBy({ by: ["status"], _count: { _all: true } }),
+    prisma.order.findMany({
+      where: { createdAt: { gte: new Date(now - 14 * 86_400_000) } },
+      select: { createdAt: true },
+    }),
+    prisma.order.aggregate({ where: { paymentStatus: "PAID" }, _sum: { totalPaise: true } }),
+  ]);
+
+  const toPoints = (rows: { status: string; _count: { _all: number } }[], statuses: string[]) =>
+    statuses.map((label) => ({ label, value: rows.find((r) => r.status === label)?._count._all ?? 0 }));
+  const vendorData = toPoints(vendors, ["PENDING", "APPROVED", "REJECTED", "SUSPENDED"]);
+  const productData = toPoints(products, ["DRAFT", "PENDING", "APPROVED", "REJECTED", "ARCHIVED"]);
+  const orderData = days.map((label) => ({
+    label,
+    value: orders.filter((o) => day(o.createdAt) === label).length,
+  }));
+  const paid = ((sales._sum.totalPaise ?? 0) / 100).toLocaleString("en-IN", { style: "currency", currency: "INR" });
+
+  return (
+    <main className={`container ${s.page}`}>
+      <Link href="/" className="muted">← Marketplace</Link>
+      <h1 className="section-title">Marketplace administration</h1>
+
+      <div className={s.grid}>
+        <Link href="/admin/vendors" className={s.panel}>
+          Vendors awaiting approval<span className={s.value}>{vendorData[0].value}</span>Review vendors
+        </Link>
+        <Link href="/admin/products" className={s.panel}>
+          Products awaiting review<span className={s.value}>{productData[1].value}</span>Review products
+        </Link>
+        <div className={s.panel}>Paid order value<span className={s.value}>{paid}</span>All time</div>
+      </div>
+
+      <section className={`${s.panel} ${s.wide}`}>
+        <h2>Orders in the last 14 days</h2>
+        <ColumnChart data={orderData} />
+      </section>
+      <div className={s.grid}>
+        <section className={s.panel}><h2>Vendors by status</h2><RowChart data={vendorData} /></section>
+        <section className={s.panel}><h2>Products by status</h2><RowChart data={productData} /></section>
+      </div>
+    </main>
+  );
 }

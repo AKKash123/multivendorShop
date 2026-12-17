@@ -1,0 +1,16 @@
+.page { padding-block: 32px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 16px; margin-top: 20px; }
+.panel { background: #fff; border: 1px solid #dde3ea; border-radius: 10px; padding: 20px; min-width: 0; }
+.panel h2 { font-size: 18px; font-weight: 600; margin: 0 0 14px; }
+.wide { margin-top: 16px; }
+.value { display: block; margin: 6px 0; font-size: 30px; font-weight: 600; }
+.columns { display: flex; align-items: flex-end; gap: 6px; height: 180px; }
+.column { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; text-align: center; font-size: 11px; min-width: 0; }
+.bar { background: #3b74ab; border-radius: 3px 3px 0 0; min-height: 2px; }
+.row { display: grid; grid-template-columns: 90px 1fr 36px; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; }
+.meter { height: 10px; background: #3b74ab; border-radius: 3px; }
+.item { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 12px; }
+.grow { flex: 1 1 240px; min-width: 0; overflow-wrap: anywhere; }
+.tabs { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 16px; }
+.tabs [aria-current] { font-weight: 700; text-decoration: underline; }
+.button { padding: 8px 14px; border-radius: 6px; border: 1px solid #3b74ab; background: #fff; color: #1f4e79; cursor: pointer; }

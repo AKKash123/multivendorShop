@@ -1,0 +1,8 @@
+.page { padding-block: 40px 56px; max-width: 760px; color: #17233a; }
+.card { background: #fff; border: 1px solid #e1e6ee; border-radius: 12px; padding: 20px; margin-top: 16px; }
+.head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+.muted { color: #5b6678; font-size: 13px; }
+.steps { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; padding: 0; margin: 18px 0; list-style: none; font-size: 11px; color: #5b6678; }
+.steps li { border-top: 4px solid #e1e6ee; padding-top: 6px; }
+.steps li.done { border-color: #1f8a5b; color: #17233a; }
+.line { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid #eef1f5; font-size: 14px; }

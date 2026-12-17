@@ -35,6 +35,34 @@ const firebaseConfig = {
   appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
 };
 const firebaseReady = Boolean(firebaseConfig.apiKey);
+
+type ConfigKey = "apiKey"|"authDomain"|"projectId"|"storageBucket"|"messagingSenderId"|"appId";
+const ENV_NAMES: Record<ConfigKey,string> = {
+  apiKey: "NEXT_PUBLIC_FIREBASE_API_KEY",
+  authDomain: "NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN",
+  projectId: "NEXT_PUBLIC_FIREBASE_PROJECT_ID",
+  storageBucket: "NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET",
+  messagingSenderId: "NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID",
+  appId: "NEXT_PUBLIC_FIREBASE_APP_ID",
+};
+const REQUIRED_KEYS: ConfigKey[] = ["apiKey","authDomain","projectId","storageBucket","messagingSenderId","appId"];
+const missingEnv = REQUIRED_KEYS.filter((k) => !firebaseConfig[k]).map((k) => ENV_NAMES[k]);
+
+// Public client-config diagnostic (never logs apiKey/appId values).
+function logConfigDiagnostic() {
+  if (typeof window === "undefined") return;
+  const present: Record<string,boolean> = {};
+  for (const k of REQUIRED_KEYS) present[k] = Boolean(firebaseConfig[k]);
+  // eslint-disable-next-line no-console
+  console.error("[firebase/auth] auth/configuration-not-found", {
+    envKeys: present,
+    authDomain: firebaseConfig.authDomain ?? "(missing)",
+    projectId: firebaseConfig.projectId ?? "(missing)",
+    origin: window.location.origin,
+    hint: "Verify .env.local is loaded (restart next dev), authDomain is <projectId>.firebaseapp.com, and Email/Password + the chosen provider are enabled in Firebase Console → Authentication → Sign-in method.",
+  });
+}
+
 let auth: Auth | null = null;
 if (firebaseReady && typeof window !== "undefined") {
   const app = initializeApp(firebaseConfig);
@@ -66,6 +94,7 @@ const PROVIDERS: ProviderDef[] = [
 function friendlyError(err: unknown): string {
   const code = (err as { code?: string })?.code ?? "";
   const message = (err as { message?: string })?.message ?? "";
+  if (code === "auth/configuration-not-found") logConfigDiagnostic();
   const map: Record<string, string> = {
     "auth/invalid-email": "That email address doesn't look right.",
     "auth/user-disabled": "This account has been disabled.",
@@ -82,6 +111,7 @@ function friendlyError(err: unknown): string {
     "auth/network-request-failed": "Network problem. Check your connection.",
     "auth/too-many-requests": "Too many attempts. Wait a moment and try again.",
     "auth/unauthorized-domain": "This domain isn't authorised in Firebase Auth settings.",
+    "auth/configuration-not-found": "Firebase Auth config is missing or invalid. Check NEXT_PUBLIC_FIREBASE_* env vars (esp. authDomain) and that the provider is enabled in Firebase Console → Authentication → Sign-in method.",
     "auth/account-exists-with-different-credential": "An account exists with this email via a different method.",
   };
   return map[code] || message || "Something went wrong. Please try again.";
@@ -299,7 +329,9 @@ export default function LoginPage() {
         <p className="muted">{mode === "signup" ? "Join Shopezzy with email or a social account." : "Sign in with email or a social account to continue."}</p>
 
         {!firebaseReady && (
-          <p className="auth-notice">Firebase env vars are not set. Add <code>NEXT_PUBLIC_FIREBASE_*</code> to enable real sign-in.</p>
+          <p className="auth-notice">
+            Firebase env vars missing ({missingEnv.join(", ") || "all"}). Add <code>NEXT_PUBLIC_FIREBASE_*</code> to <code>.env.local</code> and restart <code>next dev</code>.
+          </p>
         )}
 
         <div className="auth-seg" role="tablist">
