@@ -1,4 +1,4 @@
-# MarketHub — Multi-Vendor E-Commerce Marketplace
+# EzzyShop — Multi-Vendor E-Commerce Marketplace
 
 A Next.js + TypeScript marketplace starter using PostgreSQL/Prisma, Firebase integration points, Razorpay integration points, OpenStreetMap/Leaflet and PWA manifest support.
 
