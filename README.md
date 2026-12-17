@@ -248,7 +248,7 @@ multivendor-marketplace/
 ├── tsconfig.json
 └── README.md
 ```
-#updated version after implement the vendor
+# updated version after implement the vendor functionality
 # Shopezzy: Multi-Vendor E-Commerce Marketplace
 
 A Next.js + TypeScript marketplace using PostgreSQL/Prisma, Razorpay, OpenStreetMap/Leaflet and a PWA manifest, with Firebase integration points.
